@@ -43,16 +43,18 @@
 
                     <div class="form-group">
                         <label class="form-label" for="hourly-rate">Стоимость одного часа (руб.):</label>
-                        <input class="form-input" type="number" id="hourly-rate" name="hourle-rate" min="1" step="0.01" required>
+                        <input class="form-input" type="number" id="hourly-rate" name="hourly-rate" min="1" step="0.01" required>
                     </div>
 
                     <button class = "btn" type="submit">Добавить</button>
                 </form>
             </section>
 
-            <section>
+            <section class="card">
                 <h2>Список проектов</h2>
-                <p>Здесь будет отображаться список добавленных проектов.</p>
+                <div id="projects-list">
+                    <p id="empty-message">Пока нет добавленных проектов.</p>
+                </div>
             </section>
         </main>
         <footer>
