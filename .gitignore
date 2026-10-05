@@ -1,0 +1,17 @@
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Переменные окружения
+.env
+
+# Редакторы
+.vscode/
+.idea/
+
+# Операционная система
+.DS_Store
+Thumbs.db
+
+# Логи
+*.log

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset = "UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Планирование бюджета проекта</title>
+        <link rel="stylesheet" href="css/style.css">
+    </head>
+    <body>
+        <header>
+        <h1>Планирование бюджета проекта</h1>
+        <p>Это моя первая страница для курсача</p>
+        </header>
+        <main>
+            <section>
+                <h2>Добавить проект</h2>
+                <form id="project-form">
+                    <div>
+                        <label for="project-name">Название проекта:</label>
+                        <input type="text" id="project-name" name="project-name" required>
+                    </div>
+
+                    <div>
+                        <label for="work-type">Вид работ:</label>
+                        <select id="work-type" name="work-type" required>
+                            <option value="">-- Выберите вид работ --</option>
+                            <option value="requirements">Работа над требованиями</option>
+                            <option value="architecture">Разработка архитектуры</option>
+                            <option value="implementation">Реализация</option>
+                            <option value="testing">Тестирование</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="employee-name">Ф.И.О. сотрудника:</label>
+                        <input type="text"  id="employee-name" name="employee-name" required>
+                    </div>
+
+                    <div>
+                        <label for="hours">Количество часов:</label>
+                        <input type="number" id="hours" name="hours" min="1" required>
+                    </div>
+
+                    <div>
+                        <label for="hourly-rate">Стоимость одного часа (руб.):</label>
+                        <input type="number" id="hourly-rate" name="hourle-rate" min="1" step="0.01" required>
+                    </div>
+
+                    <button type="submit">Добавить</button>
+                </form>
+            </section>
+
+            <section>
+                <h2>Список проектов</h2>
+                <p>Здесь будет отображаться список добавленных проектов.</p>
+            </section>
+        </main>
+        <footer>
+            <p>Студент: Цегельник А.С., группа ПО-16</p>
+            <p>БрГТУ, 2026 г.</p>
+        </footer>
+        <script src="js/script.js"></script>
+    </body>
+</html>
