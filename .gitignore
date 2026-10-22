@@ -15,3 +15,6 @@ Thumbs.db
 
 # Логи
 *.log
+/generated/prisma
+
+.env
