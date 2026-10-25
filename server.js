@@ -1,3 +1,4 @@
+const session = require('express-session');
 const express = require('express');
 const path = require ('path');
 const bcrypt = require('bcrypt');
@@ -8,7 +9,14 @@ const PORT = 3000;
 const prisma = new PrismaClient();
 
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '/')));
+
+app.use(session({
+    secret: 'my_super_secret_key',
+    resave: false,
+    saveUninitialized:false,
+    cookie: {maxAge: 60 * 60 * 1000 }
+}));
+
 
 app.get('/api/test', (req, res) => {
     res.json({message: 'Cервер работает! '});
@@ -28,6 +36,13 @@ app.post('/api/login', async (req, res) => {
         if (!isPasswordValid) {
             return res.status(401).json({message: 'Неверный логин или пароль'});
         }
+
+        req.session.user ={
+            id: user.id,
+            login: user.login,
+            role: user.role
+        };
+
         res.json({
             message: 'Вход выполнен успешно!', 
             role: user.role,
@@ -63,32 +78,17 @@ async function createFirstAdmin(){
     }
 }
 
-app.post('/api/login', async (req, res) => {
-    const {login, password }= req.body;
+app.get('/dashboard.html',(req,res)=>{
+    if (!req.session.user)return res.redirect('/index.html');
+    res.sendFile(path.join(__dirname, 'dashboard.html'));
+});
 
-    try {
-        const user = await prisma.user.findUnique({
-            where: {login: login }
-        });
+app.get(['/','/index.html'], (req,res)=>{
+    if (req.session.user) return res.redirect('/dashboard.html');
+    res.sendFile(path.join(__dirname,'index.html'));
+});
 
-        if (!user) {
-            return res.status(401).json({message: 'Неверный логин или пароль'});
-        }
-
-        const isPasswordValid = await bcrypt.compare(password, user,password);
-        if (!isPasswordValid) {
-            return res.status(401).json({message: 'Неверный логин или пароль'});
-        }
-        res.json({
-            message: 'Вход выполнен успешно!',
-            role: user.role,
-            login: user.login
-        });
-    } catch (error) {
-        console.error('Ошибка при вхоже: ', error);
-        res.status(500).json({message: 'Ошибка сервера'});
-    }
-})
+app.use(express.static(path.join(__dirname, '/')));
 
 app.listen(PORT, async () => {
     console.log(`Сервер запущен на http://localhost:${PORT}`);
