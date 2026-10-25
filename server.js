@@ -83,6 +83,18 @@ app.post('/api/projects', async (req, res) => {
     }
 });
 
+app.get('/api/projects' , async(req,res)=>{
+    if (!req.session.user) return res.status(401).json({message: 'Вы не авторизованы'});
+    try {
+        const stages = await prisma.stage.findMany({
+            include: { project: true }
+        });
+        res.json(stages);
+    } catch (error){
+        console.error('Ошибка при получении данных: ', error);
+        res.status(500).json({message: 'Ошибка сервера'});
+    }
+});
 
 async function createFirstAdmin(){
     try{
