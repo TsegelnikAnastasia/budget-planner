@@ -55,6 +55,35 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
+app.post('/api/projects', async (req, res) => {
+    if (!req.session.user) return res.status(401).json ({message: 'Вы не авторизованы'});
+    const { projectName, workType, employeeName, hours, hourlyRate} = req.body;
+    try {
+        let project = await prisma.project.findFirst({
+            where : { name: projectName}
+        });
+        if (!project){
+            project = await prisma.project.create({
+                data: { name: projectName}
+            });
+        }
+        const stage = await prisma.stage.create({
+            data:{
+                projectId: project.id,
+                workType: workType,
+                employeeName: employeeName,
+                hours: Number(hours),
+                hourlyRate: Number(hourlyRate)
+            }
+        });
+        res.json({message: 'Данные успешно сохранены в базу!', stage: stage});
+    } catch(error){
+        console.error('Ошибка при срхранении: ', error);
+        res.status(500).json({message: 'Ошибка сервера'});
+    }
+});
+
+
 async function createFirstAdmin(){
     try{
         const existingAdmin = await prisma.user.findUnique({
