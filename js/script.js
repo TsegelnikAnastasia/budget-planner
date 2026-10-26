@@ -12,15 +12,25 @@ class Project {
 }
 
 document.addEventListener('DOMContentLoaded', function () {  
-
-    const userRole = localStorage.getItem('userRole');
-    if (userRole !== '1') {
-        const formSection = document.getElementById('project-form').closest('section');
-        if (formSection) {
-            formSection.style.display = 'none';
+    async function checkRoleAndHideForm() {
+        try {
+            const response = await fetch('/api/me');
+            if (response.ok) {
+                const data = await response.json();
+                 if (data.role !== 1) {
+                    const formSection = document.getElementById('project-form').closest('section');
+                    if (formSection) {
+                        formSection.style.display = 'none'; // Форма исчезает!
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('Ошибка проверки роли:', error);
         }
     }
 
+    checkRoleAndHideForm();
+    
     console.log('Страница загружена!');
     const form=document.getElementById('project-form'); 
     const projectsList=document.getElementById('projects-list');

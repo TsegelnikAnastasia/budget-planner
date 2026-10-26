@@ -22,7 +22,15 @@ app.get('/api/test', (req, res) => {
     res.json({message: 'Cервер работает! '});
 });
 
+app.get('/api/me', (req, res) => {
+        if (!req.session.user) {
+            return res.status(401).json({ message: 'Вы не авторизованы' });
+        }
+        res.json({ role: req.session.user.role });
+});
+
 app.post('/api/login', async (req, res) => {
+    
     const {login, password } = req.body;
 
     try {
