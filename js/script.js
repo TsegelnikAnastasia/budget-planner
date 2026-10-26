@@ -11,63 +11,81 @@ class Project {
     }
 }
 
-document.addEventListener('DOMContentLoaded', function () {   
+document.addEventListener('DOMContentLoaded', function () {  
+
+    const userRole = localStorage.getItem('userRole');
+    if (userRole !== '1') {
+        const formSection = document.getElementById('project-form').closest('section');
+        if (formSection) {
+            formSection.style.display = 'none';
+        }
+    }
+
     console.log('Страница загружена!');
     const form=document.getElementById('project-form'); 
     const projectsList=document.getElementById('projects-list');
 
+    const searchInput= document.getElementById('search-input');
+    const sortSelect = document.getElementById('sort-select');
+    const orderSelect= document.getElementById('order-select');
+
     async function loadProjects(){
         try{
-            const response = await fetch('/api/projects');
+            const searchValue = searchInput ? searchInput.value : '';
+            const sortByValue = sortSelect ? sortSelect.value : '';
+            const orderValue = orderSelect ? orderSelect.value : 'asc';
+            let url = '/api/projects?';
+            if (searchValue) url += `search=${encodeURIComponent(searchValue)}&`;
+            if (sortByValue) url += `sortBy=${sortByValue}&`;
+            url +=  `order=${orderValue}`;
+
+            const response = await fetch(url);
             if (!response.ok) {
                 const errorData = await response.json();
                 throw new Error(errorData.message || 'Ошибка загрузки');
              }
-             const stages = await response.json();
+             const projects = await response.json();
              projectsList.innerHTML='';
-             if (stages.length===0){
+             if (projects.length===0){
                 const emptyP = document.createElement('p');
                 emptyP.id = 'empty-message';
-                emptyP.textContent = 'Пока нет добавленных проектов.';
+                emptyP.textContent = 'Проекты не найдены';
                 projectsList.appendChild(emptyP);
                 return;
              }
-             const projectData = {}
+
              const typeNames = {
                 'requirements': 'Работа над требованиями',
                 'architecture': 'Разработка архитектуры',
                 'implementation': 'Реализация',
                 'testing': 'Тестирование'
             };
-            stages.forEach(stage => {
-                const pName = stage.project.name;
-                if (!projectData[pName]) projectData[pName]=[];
-                projectData[pName].push({
-                    type: typeNames[stage.workType]|| stage.workType,
-                    employee: stage.employeeName,
-                    cost: stage.hours * stage.hourlyRate
-                });
-            });
-            for (const projectName in projectData){
-                const tasks = projectData[projectName];
+            projects.forEach(project => {
+                
                 let totalCost = 0;
-                tasks.forEach(t => totalCost += t.cost);
+                const typesData = {};
+                project.stages.forEach(stage => {
+                    const cost = stage.hours * stage.hourlyRate;
+                    totalCost += cost;
+
+                    const typeName =typeNames[stage.workType]|| stage.workType;
+                    if (!typesData[typeName]) typesData[typeName] = {cost : 0, employees: []};
+                    typesData[typeName].cost += cost;
+                    if (!typesData[typeName].employees.includes(stage.employeeName)){
+                        typesData[typeName].employees.push(stage.employeeName);
+                    }
+                });
+
                 const projectCard=document.createElement('div');
                 projectCard.classList.add('project-item');
+
                 const h3 = document.createElement('h3');
-                h3.textContent = projectName;
+                h3.textContent = project.name;
                 projectCard.appendChild(h3);
+
                 const pTotal = document.createElement('p');
                 pTotal.innerHTML = `<strong>Итоговая стоимость:</strong> ${totalCost} руб.`;
                 projectCard.appendChild(pTotal);
-                const typesData = {};
-                tasks.forEach(t => {
-                    if (!typesData[t.type]) typesData[t.type] = { cost: 0, employees: [] };
-                    typesData[t.type].cost += t.cost;
-                    if (!typesData[t.type].employees.includes(t.employee)) {
-                        typesData[t.type].employees.push(t.employee);
-                    }
-                });
 
                 for (const type in typesData) {
                     const pType = document.createElement('p');
@@ -75,41 +93,49 @@ document.addEventListener('DOMContentLoaded', function () {
                     projectCard.appendChild(pType);
             }
             projectsList.appendChild(projectCard);
-        }
+        });
     } catch (error) {
         console.error('Ошибка:', error);
             projectsList.innerHTML = `<p style="color: red;">Ошибка загрузки данных: ${error.message}</p>`;
     }
 }
 loadProjects();
-form.addEventListener('submit', async function (event) {
-        event.preventDefault();
-
-        const name = document.getElementById('project-name').value;
-        const type = document.getElementById('work-type').value;
-        const employee = document.getElementById('employee-name').value;
-        const hours = document.getElementById('hours').value;
-        const rate =document.getElementById('hourly-rate').value;
-try {
-    const response = await fetch('/api/projects', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    projectName: name,
-                    workType: type,
-                    employeeName: employee,
-                    hours: hours,
-                    hourlyRate: rate
-                })
-            });
-            if (response.ok){
-                form.reset();
-                loadProjects();
-            }else {
-                alert('Ошибка при сохранении. Проверьте вход в систему');
-            }
-        }catch (error) {
-            console.error('Ошибка сети: ', error);
-        }
+if(searchInput){
+    let timeout = null;
+    searchInput.addEventListener('input',function(){
+        clearTimeout(timeout);
+        timeout= setTimeout(() => {
+            loadProjects();
+        }, 300 );
     });
+}
+if (sortSelect) sortSelect.addEventListener('change', loadProjects);
+if (orderSelect) orderSelect.addEventListener('change', loadProjects);
+if (form){
+    form.addEventListener('submit', async function (event){
+        event.preventDefault();
+        const name = document.getElementById('project-name').value;
+            const type = document.getElementById('work-type').value;
+            const employee = document.getElementById('employee-name').value;
+            const hours = document.getElementById('hours').value;
+            const rate = document.getElementById('hourly-rate').value;
+            try {
+                const response = await fetch('/api/projects', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        projectName:name,
+                        workType: type,
+                        employeeName:employee,
+                        hours: hours,
+                        hourlyRate: rate
+                    })
+                });
+                if (response.ok) {
+                    form.reset();
+                    loadProjects();
+                } else { alert('Ошибка при сохранении.');}
+            } catch (error) { console.error('Ошибка сети: ', error);}
+    });
+}
 });

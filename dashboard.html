@@ -52,6 +52,27 @@
 
             <section class="card">
                 <h2>Список проектов</h2>
+
+                <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;align-items: center;">
+                    <div style="flex: 1; min-width: 200px;">
+            <input class="form-input" type="text" id="search-input" placeholder="Поиск проекта по названию...">
+                    </div>
+                    <div>
+            <select class="form-input" id="sort-select">
+                <option value="">-- Без сортировки --</option>
+                <option value="projectName">Название проекта</option>
+                <option value="hours">Количество часов</option>
+                <option value="hourlyRate">Стоимость часа</option>
+            </select>
+                    </div>
+                    <div>
+            <select class="form-input" id="order-select">
+                <option value="asc">По возрастанию (А-Я, 1-9)</option>
+                <option value="desc">По убыванию (Я-А, 9-1</option>
+            </select>
+                    </div>
+                </div>
+
                 <div id="projects-list">
                     <p id="empty-message">Пока нет добавленных проектов.</p>
                 </div>

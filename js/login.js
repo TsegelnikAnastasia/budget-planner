@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', function () {
             console.log('Ответ сервера:', data); // Проверка в консоли
 
             if (response.ok) {
+                localStorage.setItem('userRole', data.role);
                 window.location.href = 'dashboard.html';
             } else {
                 errorMessage.textContent = data.message;

@@ -57,6 +57,9 @@ app.post('/api/login', async (req, res) => {
 
 app.post('/api/projects', async (req, res) => {
     if (!req.session.user) return res.status(401).json ({message: 'Вы не авторизованы'});
+     if (req.session.user.role !== 1) {
+        return res.status(403).json({ message: 'Доступ запрещен. Только администратор может добавлять проекты.' });
+    }
     const { projectName, workType, employeeName, hours, hourlyRate} = req.body;
     try {
         let project = await prisma.project.findFirst({
@@ -85,11 +88,34 @@ app.post('/api/projects', async (req, res) => {
 
 app.get('/api/projects' , async(req,res)=>{
     if (!req.session.user) return res.status(401).json({message: 'Вы не авторизованы'});
+    const { search, sortBy, order }=  req.query;
+
     try {
-        const stages = await prisma.stage.findMany({
-            include: { project: true }
+        let whereCondition =  {};
+        if (search) {
+            whereCondition = {
+                name :{
+                        contains: search,
+                        mode: 'insensitive'
+                }
+            };
+        }
+        let orderByCondition = {id: 'asc'};
+        if (sortBy === 'projectName'){
+            orderByCondition = {name: order === 'desc' ? 'desc' : 'asc'};
+        }
+
+        const projects = await prisma.project.findMany({
+            where: whereCondition,
+            orderBy: orderByCondition,
+            include: {
+                stages: {
+                    orderBy : (sortBy === 'hours' || sortBy === 'hourlyRate') ?
+                    {[sortBy] :order === 'desc' ? 'desc' : 'asc'} : {id: 'asc'}
+                }
+            }
         });
-        res.json(stages);
+        res.json(projects);
     } catch (error){
         console.error('Ошибка при получении данных: ', error);
         res.status(500).json({message: 'Ошибка сервера'});
