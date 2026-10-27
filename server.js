@@ -63,6 +63,26 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
+
+app.post('/api/register', async (req, res) => {
+    const { login, password } = req.body;
+    if (!login || !password) return res.status(400).json({ message: 'Введите логин и пароль' });
+
+    try {
+        const existingUser = await prisma.user.findUnique({ where: { login } });
+        if (existingUser) return res.status(400).json({ message: 'Этот логин уже занят' });
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+        await prisma.user.create({
+            data: { login, password: hashedPassword, role: 0 }
+        });
+        res.status(201).json({ message: 'Регистрация успешна!' });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Ошибка сервера' });
+    }
+});
+
 app.post('/api/projects', async (req, res) => {
     if (!req.session.user) return res.status(401).json ({message: 'Вы не авторизованы'});
      if (req.session.user.role !== 1) {
@@ -94,39 +114,51 @@ app.post('/api/projects', async (req, res) => {
     }
 });
 
-app.get('/api/projects' , async(req,res)=>{
-    if (!req.session.user) return res.status(401).json({message: 'Вы не авторизованы'});
-    const { search, sortBy, order }=  req.query;
+
+app.get('/api/projects', async (req, res) => {
+    if (!req.session.user) return res.status(401).json({ message: 'Вы не авторизованы' });
+    const { search, sortBy, order } = req.query;
 
     try {
-        let whereCondition =  {};
+        let whereCondition = {};
         if (search) {
             whereCondition = {
-                name :{
-                        contains: search,
-                        mode: 'insensitive'
-                }
+                name: { contains: search, mode: 'insensitive' }
             };
         }
-        let orderByCondition = {id: 'asc'};
-        if (sortBy === 'projectName'){
-            orderByCondition = {name: order === 'desc' ? 'desc' : 'asc'};
-        }
 
-        const projects = await prisma.project.findMany({
+        let projects = await prisma.project.findMany({
             where: whereCondition,
-            orderBy: orderByCondition,
             include: {
-                stages: {
-                    orderBy : (sortBy === 'hours' || sortBy === 'hourlyRate') ?
-                    {[sortBy] :order === 'desc' ? 'desc' : 'asc'} : {id: 'asc'}
-                }
+                stages: { orderBy: { id: 'asc' } }
             }
         });
+
+         if (sortBy) {
+            const sortOrder = order === 'desc' ? -1 : 1;
+
+            projects.sort((a, b) => {
+                const aHours = a.stages.reduce((sum, stage) => sum + stage.hours, 0);
+                const bHours = b.stages.reduce((sum, stage) => sum + stage.hours, 0);
+
+                const aCost = a.stages.reduce((sum, stage) => sum + (stage.hours * stage.hourlyRate), 0);
+                const bCost = b.stages.reduce((sum, stage) => sum + (stage.hours * stage.hourlyRate), 0);
+
+                if (sortBy === 'projectName') {
+                    return a.name.localeCompare(b.name, 'ru', { sensitivity: 'base' }) * sortOrder;
+                } else if (sortBy === 'hours') {
+                    return (aHours - bHours) * sortOrder;
+                } else if (sortBy === 'hourlyRate') {
+                    return (aCost - bCost) * sortOrder;
+                }
+                return 0;
+            });
+        }
+
         res.json(projects);
-    } catch (error){
-        console.error('Ошибка при получении данных: ', error);
-        res.status(500).json({message: 'Ошибка сервера'});
+    } catch (error) {
+        console.error('Ошибка при получении данных:', error);
+        res.status(500).json({ message: 'Ошибка сервера' });
     }
 });
 
@@ -152,6 +184,19 @@ async function createFirstAdmin(){
         console.error('Ошибка при создании админа:', error);
     }
 }
+
+app.post('/api/logout', (req, res) => {
+    if (req.session){
+        req.session.destroy((err) => {
+            if (err) {
+                console.error('Ошибка при удалении сессии: ', err);
+                return res.status(500).json({message: 'Не удалось выйти из системы.'});
+            }
+            res.clearCookie('connect.sid');
+            res.json({success: true, message: 'Сессия успешно завершена'});
+        });
+    } else res.json({success: true});
+});
 
 app.get('/dashboard.html',(req,res)=>{
     if (!req.session.user)return res.redirect('/index.html');

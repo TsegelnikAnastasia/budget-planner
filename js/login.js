@@ -1,36 +1,68 @@
+
 document.addEventListener('DOMContentLoaded', function () {
-    console.log('Скрипт входа загружен!'); // Проверка в консоли
+    const authForm = document.getElementById('auth-form');
+    const formTitle = document.getElementById('form-title');
+    const authBtn = document.getElementById('auth-btn');
+    const toggleLink = document.getElementById('toggle-auth-link');
+    const toggleText = document.getElementById('toggle-text');
 
-    const form = document.getElementById('login-form');
-    const errorMessage = document.getElementById('error-message');
+    let isLoginMode = true; 
 
-    form.addEventListener('submit', async function (event) {
-        event.preventDefault(); 
-        console.log('Форма отправлена!'); // Проверка в консоли
+    if (toggleLink) {
+        toggleLink.addEventListener('click', function (e) {
+            e.preventDefault();
+            isLoginMode = !isLoginMode; 
 
-        const login = document.getElementById('login').value;
-        const password = document.getElementById('password').value;
-
-        try {
-            const response = await fetch('/api/login', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ login: login, password: password })
-            });
-
-            const data = await response.json();
-            console.log('Ответ сервера:', data); // Проверка в консоли
-
-            if (response.ok) {
-                window.location.href = 'dashboard.html';
+            if (isLoginMode) {
+                formTitle.textContent = 'Авторизация';
+                authBtn.textContent = 'Войти в систему';
+                toggleText.textContent = 'Ещё нет аккаунта?';
+                toggleLink.textContent = 'Зарегистрироваться';
             } else {
-                errorMessage.textContent = data.message;
+                formTitle.textContent = 'Регистрация';
+                authBtn.textContent = 'Создать аккаунт';
+                toggleText.textContent = 'Уже есть аккаунт?';
+                toggleLink.textContent = 'Войти';
             }
-        } catch (error) {
-            console.error('Ошибка:', error);
-            errorMessage.textContent = 'Сервер недоступен';
-        }
-    });
+            authForm.reset();
+        });
+    }
+
+    if (authForm) {
+        authForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const usernameInput = document.getElementById('username').value;
+            const passwordInput = document.getElementById('password').value;
+
+            const url = isLoginMode ? '/api/login' : '/api/register';
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        login: usernameInput,
+                        password: passwordInput
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    if (isLoginMode) {
+                         window.location.href = '/dashboard.html';
+                    } else {
+                        alert('Регистрация успешна! Теперь вы можете войти.');
+                        toggleLink.click(); // Автоматически кликаем, чтобы вернуться на форму входа
+                    }
+                } else {
+                    alert(data.message || 'Ошибка обработки запроса');
+                }
+            } catch (error) {
+                console.error('Ошибка сети:', error);
+                alert('Ошибка соединения с сервером');
+            }
+        });
+    }
 });
