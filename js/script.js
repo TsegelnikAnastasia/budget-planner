@@ -110,7 +110,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         • Налог НДС (20%): <strong>${vat.toFixed(2)} руб.</strong><br>
                         <hr style="border: 0; border-top: 1px dashed #ccc; margin: 8px 0;">
                         <span style="font-size: 16px; color: #2c3e50;">
-                            <strong>Итоговая стоимость проекта: ${totalCommercialCost.toFixed(2)} руб.</strong>
+                        <div style="background: #e8f4f8; padding: 10px; border-radius: 6px; margin-top: 10px; border-left: 4px solid #2c3e50;">
+                        <span style="font-size: 18px; color: #2c3e50;">
+                            <strong>Итого для заказчика:</strong> ${totalCommercialCost.toFixed(2)} руб.
+                        </span>
+                    </div>    
                         </span>
                     </div>
                 `;
