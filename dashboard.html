@@ -84,5 +84,31 @@
             <p>БрГТУ, 2026 г.</p>
         </footer>
         <script src="js/script.js"></script>
+            
+        <div id="edit-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000;">
+            <div class="card" style="width: 400px; margin: 0;">
+                <h2>Редактировать этап</h2>
+                <form id="edit-form">
+                    <input type="hidden" id="edit-stage-id">
+                    <input type="hidden" id="edit-worktype">
+                    <div class="form-group">
+                        <label class="form-label">Сотрудник:</label>
+                        <input class="form-input" type="text" id="edit-employee" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Часы:</label>
+                        <input class="form-input" type="number" id="edit-hours" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Ставка (руб/ч):</label>
+                        <input class="form-input" type="number" id="edit-rate" required>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 20px;">
+                        <button type="submit" class="btn" style="flex: 1;">Сохранить</button>
+                        <button type="button" class="btn" id="close-modal" style="flex: 1; background: #95a5a6;">Отмена</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </body>
 </html>

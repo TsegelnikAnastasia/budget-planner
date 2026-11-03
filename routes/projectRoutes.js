@@ -69,4 +69,44 @@ router.post('/', async (req, res) => {
     }
 });
 
+router.delete('/:id', async (req, res) => {
+    if (!req.session.user || req.session.user.role !== 1) {
+        return res.status(403).json({ message: 'Доступ запрещен' });
+    }
+    const projectId = parseInt(req.params.id);
+    try {
+        await prisma.stage.deleteMany({ where: { projectId: projectId } });
+        await prisma.project.delete({ where: { id: projectId } });
+        res.json({ message: 'Проект удален' });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Ошибка при удалении' });
+    }
+});
+
+router.put('/:stageId', async (req, res) => {
+    if (!req.session.user || req.session.user.role !== 1) {
+        return res.status(403).json({ message: 'Доступ запрещен' });
+    }
+
+    const stageId = parseInt(req.params.stageId);
+    const { employeeName, hours, hourlyRate, workType } = req.body;
+
+    try {
+        const updatedStage = await prisma.stage.update({
+            where: { id: stageId },
+            data: {
+                employeeName: employeeName,
+                hours: Number(hours),
+                hourlyRate: Number(hourlyRate),
+                workType: workType
+            }
+        });
+        res.json({ message: 'Данные обновлены', stage: updatedStage });
+    } catch (error) {
+        console.error('Ошибка при обновлении:', error);
+        res.status(500).json({ message: 'Ошибка сервера' });
+    }
+});
+
 module.exports = router;

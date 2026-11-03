@@ -1,27 +1,33 @@
+// @ts-nocheck
 class Project {
-    constructor(name, type, employee, hours, rate){
-        this.name =name;
+    constructor(name, type, employee, hours, rate) {
+        this.name = name;
         this.type = type;
         this.employee = employee;
         this.hours = hours;
-        this.rate =rate;
+        this.rate = rate;
     }
-    getCost(){
-        return this.hours*this.rate;
+    getCost() {
+        return this.hours * this.rate;
     }
 }
 
-document.addEventListener('DOMContentLoaded', function () {  
+document.addEventListener('DOMContentLoaded', function () {
+    let currentUserRole = 0;
+    const modal = document.getElementById('edit-modal');
+    const closeModal = document.getElementById('close-modal');
+    const editForm = document.getElementById('edit-form');
+
+    // 1. Проверка роли
     async function checkRoleAndHideForm() {
         try {
             const response = await fetch('/api/me');
             if (response.ok) {
                 const data = await response.json();
-                 if (data.role !== 1) {
+                currentUserRole = data.role;
+                if (data.role !== 1) {
                     const formSection = document.getElementById('project-form').closest('section');
-                    if (formSection) {
-                        formSection.style.display = 'none'; // Форма исчезает!
-                    }
+                    if (formSection) formSection.style.display = 'none';
                 }
             }
         } catch (error) {
@@ -29,57 +35,48 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    checkRoleAndHideForm();
-    
-    console.log('Страница загружена!');
-    const form=document.getElementById('project-form'); 
-    const projectsList=document.getElementById('projects-list');
+    // 2. Загрузка проектов
+    async function loadProjects() {
+        try {
+            const searchInput = document.getElementById('search-input');
+            const sortSelect = document.getElementById('sort-select');
+            const orderSelect = document.getElementById('order-select');
+            const projectsList = document.getElementById('projects-list');
 
-    const searchInput= document.getElementById('search-input');
-    const sortSelect = document.getElementById('sort-select');
-    const orderSelect= document.getElementById('order-select');
-
-    async function loadProjects(){
-        try{
             const searchValue = searchInput ? searchInput.value : '';
             const sortByValue = sortSelect ? sortSelect.value : '';
             const orderValue = orderSelect ? orderSelect.value : 'asc';
-            let url = '/api/projects?';
-            if (searchValue) url += `search=${encodeURIComponent(searchValue)}&`;
-            if (sortByValue) url += `sortBy=${sortByValue}&`;
-            url +=  `order=${orderValue}`;
+
+            let url = `/api/projects?search=${encodeURIComponent(searchValue)}`;
+            if (sortByValue) url += `&sortBy=${sortByValue}&order=${orderValue}`;
 
             const response = await fetch(url);
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || 'Ошибка загрузки');
-             }
-             const projects = await response.json();
-             projectsList.innerHTML='';
-             if (projects.length===0){
-                const emptyP = document.createElement('p');
-                emptyP.id = 'empty-message';
-                emptyP.textContent = 'Проекты не найдены';
-                projectsList.appendChild(emptyP);
-                return;
-             }
+            if (!response.ok) throw new Error('Ошибка загрузки');
+            const projects = await response.json();
+            
+            projectsList.innerHTML = '';
 
-             const typeNames = {
+            if (projects.length === 0) {
+                projectsList.innerHTML = '<p id="empty-message">Проекты не найдены</p>';
+                return;
+            }
+
+            const typeNames = {
                 'requirements': 'Работа над требованиями',
                 'architecture': 'Разработка архитектуры',
                 'implementation': 'Реализация',
                 'testing': 'Тестирование'
             };
+
             projects.forEach(project => {
-                let baseSalaryCost = 0; 
+                let baseSalaryCost = 0;
                 let totalHours = 0;
                 const typesData = {};
-                
+
                 project.stages.forEach(stage => {
                     const cost = stage.hours * stage.hourlyRate;
                     baseSalaryCost += cost;
                     totalHours += stage.hours;
-
                     const typeName = typeNames[stage.workType] || stage.workType;
                     if (!typesData[typeName]) typesData[typeName] = { cost: 0, employees: [] };
                     typesData[typeName].cost += cost;
@@ -87,11 +84,12 @@ document.addEventListener('DOMContentLoaded', function () {
                         typesData[typeName].employees.push(stage.employeeName);
                     }
                 });
-                const overheads = baseSalaryCost * 0.20;     // 20% Накладные расходы
-                const riskBuffer = baseSalaryCost * 0.10;    // 10% Резерв на риски
-                const subTotal = baseSalaryCost + overheads + riskBuffer; // Без НДС
-                const vat = subTotal * 0.20;                 // 20% НДС (Беларусь)
-                const totalCommercialCost = subTotal + vat;  // Итог для заказчика
+
+                const overheads = baseSalaryCost * 0.20;
+                const riskBuffer = baseSalaryCost * 0.10;
+                const subTotal = baseSalaryCost + overheads + riskBuffer;
+                const vat = subTotal * 0.20;
+                const totalCommercialCost = subTotal + vat;
 
                 const projectCard = document.createElement('div');
                 projectCard.classList.add('project-item');
@@ -109,13 +107,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         • Буфер на риски разработки (10%): <strong>${riskBuffer.toFixed(2)} руб.</strong><br>
                         • Налог НДС (20%): <strong>${vat.toFixed(2)} руб.</strong><br>
                         <hr style="border: 0; border-top: 1px dashed #ccc; margin: 8px 0;">
-                        <span style="font-size: 16px; color: #2c3e50;">
                         <div style="background: #e8f4f8; padding: 10px; border-radius: 6px; margin-top: 10px; border-left: 4px solid #2c3e50;">
-                        <span style="font-size: 18px; color: #2c3e50;">
-                            <strong>Итого для заказчика:</strong> ${totalCommercialCost.toFixed(2)} руб.
-                        </span>
-                    </div>    
-                        </span>
+                            <span style="font-size: 18px; color: #2c3e50;">
+                                <strong>Итого для заказчика:</strong> ${totalCommercialCost.toFixed(2)} руб.
+                            </span>
+                        </div>
                     </div>
                 `;
                 projectCard.appendChild(pTotal);
@@ -128,66 +124,127 @@ document.addEventListener('DOMContentLoaded', function () {
                     projectCard.appendChild(pType);
                 }
 
+                // Кнопки для админа
+                if (currentUserRole === 1) {
+                    const btnDelete = document.createElement('button');
+                    btnDelete.textContent = 'Удалить проект';
+                    btnDelete.className = 'btn';
+                    btnDelete.style.backgroundColor = '#e74c3c';
+                    btnDelete.style.marginTop = '10px';
+                    btnDelete.style.fontSize = '12px';
+                    btnDelete.addEventListener('click', async () => {
+                        if (confirm(`Вы действительно хотите удалить проект "${project.name}"?`)) {
+                            const res = await fetch(`/api/projects/${project.id}`, { method: 'DELETE' });
+                            if (res.ok) loadProjects();
+                        }
+                    });
+
+                    const btnEdit = document.createElement('button');
+                    btnEdit.textContent = 'Редактировать';
+                    btnEdit.className = 'btn';
+                    btnEdit.style.backgroundColor = '#f39c12';
+                    btnEdit.style.marginTop = '10px';
+                    btnEdit.style.marginRight = '10px';
+                    btnEdit.style.fontSize = '12px';
+                    btnEdit.addEventListener('click', () => {
+                        const stage = project.stages[0];
+                        if (stage) {
+                            document.getElementById('edit-stage-id').value = stage.id;
+                            document.getElementById('edit-employee').value = stage.employeeName;
+                            document.getElementById('edit-hours').value = stage.hours;
+                            document.getElementById('edit-rate').value = stage.hourlyRate;
+                            document.getElementById('edit-worktype').value = stage.workType;
+                            modal.style.display = 'flex';
+                        }
+                    });
+
+                    projectCard.appendChild(btnEdit);
+                    projectCard.appendChild(btnDelete);
+                }
                 projectsList.appendChild(projectCard);
-        });
-    } catch (error) {
-        console.error('Ошибка:', error);
-            projectsList.innerHTML = `<p style="color: red;">Ошибка загрузки данных: ${error.message}</p>`;
+            });
+        } catch (error) {
+            console.error('Ошибка:', error);
+            document.getElementById('projects-list').innerHTML = `<p style="color: red;">Ошибка загрузки данных: ${error.message}</p>`;
+        }
     }
-}
-loadProjects();
-if(searchInput){
-    let timeout = null;
-    searchInput.addEventListener('input',function(){
-        clearTimeout(timeout);
-        timeout= setTimeout(() => {
-            loadProjects();
-        }, 300 );
-    });
-}
-if (sortSelect) sortSelect.addEventListener('change', loadProjects);
-if (orderSelect) orderSelect.addEventListener('change', loadProjects);
-if (form){
-    form.addEventListener('submit', async function (event){
-        event.preventDefault();
-        const name = document.getElementById('project-name').value;
+
+    // 3. Обработчик формы редактирования
+    if (editForm) {
+        editForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const stageId = document.getElementById('edit-stage-id').value;
+            const employee = document.getElementById('edit-employee').value;
+            const hours = document.getElementById('edit-hours').value;
+            const rate = document.getElementById('edit-rate').value;
+            const workType = document.getElementById('edit-worktype').value;
+
+            const response = await fetch(`/api/projects/${stageId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ employeeName: employee, hours, hourlyRate: rate, workType })
+            });
+
+            if (response.ok) {
+                modal.style.display = 'none';
+                loadProjects();
+            } else {
+                alert('Ошибка при обновлении');
+            }
+        });
+    }
+
+    if (closeModal) {
+        closeModal.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+    }
+
+    // 4. Инициализация и обработчики поиска
+    checkRoleAndHideForm().then(loadProjects);
+
+    const searchInput = document.getElementById('search-input');
+    if (searchInput) {
+        let timeout = null;
+        searchInput.addEventListener('input', function () {
+            clearTimeout(timeout);
+            timeout = setTimeout(loadProjects, 300);
+        });
+    }
+    const sortSelect = document.getElementById('sort-select');
+    if (sortSelect) sortSelect.addEventListener('change', loadProjects);
+    const orderSelect = document.getElementById('order-select');
+    if (orderSelect) orderSelect.addEventListener('change', loadProjects);
+
+    // 5. Добавление проекта
+    const form = document.getElementById('project-form');
+    if (form) {
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const name = document.getElementById('project-name').value;
             const type = document.getElementById('work-type').value;
             const employee = document.getElementById('employee-name').value;
             const hours = document.getElementById('hours').value;
             const rate = document.getElementById('hourly-rate').value;
-            try {
-                const response = await fetch('/api/projects', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        projectName:name,
-                        workType: type,
-                        employeeName:employee,
-                        hours: hours,
-                        hourlyRate: rate
-                    })
-                });
-                if (response.ok) {
-                    form.reset();
-                    loadProjects();
-                } else { alert('Ошибка при сохранении.');}
-            } catch (error) { console.error('Ошибка сети: ', error);}
-    });
-}
-const logoutBtn = document.getElementById('logout-btn');
-if (logoutBtn){
-    logoutBtn.addEventListener('click',async function(){
-        try {
-            const response = await fetch('/api/logout', {
+
+            const res = await fetch('/api/projects', {
                 method: 'POST',
-                headers: { 'Content-Type' : 'application/json' }
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ projectName: name, workType: type, employeeName: employee, hours, hourlyRate: rate })
             });
-            if (response.ok) {
-                window.location.href = '/index.html';
-            } else { alert ('Произошла ошибка при выходе из системы'); }
-        } catch(error) {
-            console.error('Ошибка сети про логауте', error);
-        }
-    });
-}
+            if (res.ok) {
+                form.reset();
+                loadProjects();
+            }
+        });
+    }
+
+    // 6. Выход
+    const logoutBtn = document.getElementById('logout-btn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', async function () {
+            const res = await fetch('/api/logout', { method: 'POST' });
+            if (res.ok) window.location.href = '/index.html';
+        });
+    }
 });
