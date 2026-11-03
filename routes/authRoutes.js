@@ -57,5 +57,42 @@ router.get('/me', (req, res) => {
     res.json({ role: req.session.user.role });
 });
 
+// Получение списка всех пользователей 
+router.get('/users', async (req, res) => {
+    if (!req.session.user || req.session.user.role !== 1) {
+        return res.status(403).json({ message: 'Доступ запрещен' });
+    }
+    try {
+        // Берем всех пользователей, но не отдаем их пароли
+        const users = await prisma.user.findMany({
+            select: { id: true, login: true, role: true }
+        });
+        res.json(users);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Ошибка сервера' });
+    }
+});
+
+//  Удаление пользователя
+router.delete('/users/:id', async (req, res) => {
+    if (!req.session.user || req.session.user.role !== 1) {
+        return res.status(403).json({ message: 'Доступ запрещен' });
+    }
+    
+    const userId = parseInt(req.params.id);
+
+    if (userId === req.session.user.id) {
+        return res.status(400).json({ message: 'Вы не можете удалить самого себя' });
+    }
+
+    try {
+        await prisma.user.delete({ where: { id: userId } });
+        res.json({ message: 'Пользователь удален' });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Ошибка при удалении' });
+    }
+});
 
 module.exports = router;

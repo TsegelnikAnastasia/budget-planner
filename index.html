@@ -18,7 +18,10 @@
         </div>
         <div class="form-group">
             <label class="form-label" for="password">Пароль:</label>
-            <input class="form-input" type="password" id="password" name="password" required placeholder="Введите пароль">
+            <div style="position: relative;display: block; width: 100%;">
+                <input class="form-input" type="password" id="password" name="password" required placeholder="Введите пароль" style="padding-right: 40px; width: 100%; box-sizing: border-box;">
+                <button type="button" id="toggle-password" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 18px; color: #2c3e50; padding: 0;">👁️</button>
+            </div>
         </div>
         <button type="submit" class="btn" id="auth-btn" style="width: 100%;">Войти в систему</button>
     </form>   

@@ -1,5 +1,19 @@
 
 document.addEventListener('DOMContentLoaded', function () {
+    const togglePasswordBtn = document.getElementById('toggle-password');
+    const passwordInput = document.getElementById('password');
+
+    if (togglePasswordBtn && passwordInput) {
+        togglePasswordBtn.addEventListener('click', function () {
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                togglePasswordBtn.textContent = '🙈';
+            } else {
+                passwordInput.type = 'password';
+                togglePasswordBtn.textContent = '👁️';
+            }
+        });
+    }
     const authForm = document.getElementById('auth-form');
     const formTitle = document.getElementById('form-title');
     const authBtn = document.getElementById('auth-btn');

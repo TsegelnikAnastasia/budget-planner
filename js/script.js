@@ -1,4 +1,3 @@
-// @ts-nocheck
 class Project {
     constructor(name, type, employee, hours, rate) {
         this.name = name;
@@ -18,7 +17,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const closeModal = document.getElementById('close-modal');
     const editForm = document.getElementById('edit-form');
 
-    // 1. Проверка роли
     async function checkRoleAndHideForm() {
         try {
             const response = await fetch('/api/me');
@@ -28,14 +26,22 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (data.role !== 1) {
                     const formSection = document.getElementById('project-form').closest('section');
                     if (formSection) formSection.style.display = 'none';
-                }
+                
+            } else {
+                const manageUsersBtn = document.getElementById('manage-users-btn');
+                    if (manageUsersBtn) {
+                        manageUsersBtn.style.display = 'block';
+                        manageUsersBtn.addEventListener('click', () => {
+                            openUsersModal(); 
+                        });
+                    }     
+                }           
             }
         } catch (error) {
             console.error('Ошибка проверки роли:', error);
         }
     }
 
-    // 2. Загрузка проектов
     async function loadProjects() {
         try {
             const searchInput = document.getElementById('search-input');
@@ -169,7 +175,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // 3. Обработчик формы редактирования
     if (editForm) {
         editForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -200,7 +205,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 4. Инициализация и обработчики поиска
     checkRoleAndHideForm().then(loadProjects);
 
     const searchInput = document.getElementById('search-input');
@@ -216,7 +220,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const orderSelect = document.getElementById('order-select');
     if (orderSelect) orderSelect.addEventListener('change', loadProjects);
 
-    // 5. Добавление проекта
     const form = document.getElementById('project-form');
     if (form) {
         form.addEventListener('submit', async function (event) {
@@ -239,7 +242,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 6. Выход
     const logoutBtn = document.getElementById('logout-btn');
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async function () {
@@ -247,4 +249,66 @@ document.addEventListener('DOMContentLoaded', function () {
             if (res.ok) window.location.href = '/index.html';
         });
     }
+
+    //УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЯМИ
+    async function openUsersModal() {
+        const modal = document.getElementById('users-modal');
+        const list = document.getElementById('users-list');
+        modal.style.display = 'flex';
+        list.innerHTML = '<p>Загрузка...</p>';
+
+        try {
+            const response = await fetch('/api/users');
+            const users = await response.json();
+
+            list.innerHTML = ''; // Очищаем
+
+            users.forEach(user => {
+                const userDiv = document.createElement('div');
+                userDiv.style.display = 'flex';
+                userDiv.style.justifyContent = 'space-between';
+                userDiv.style.alignItems = 'center';
+                userDiv.style.padding = '10px';
+                userDiv.style.borderBottom = '1px solid #eee';
+
+                const info = document.createElement('span');
+                info.textContent = `${user.login} (${user.role === 1 ? 'Админ' : 'Пользователь'})`;
+
+                const btnDelete = document.createElement('button');
+                btnDelete.textContent = 'Удалить';
+                btnDelete.className = 'btn';
+                btnDelete.style.backgroundColor = '#e74c3c';
+                btnDelete.style.padding = '5px 10px';
+                btnDelete.style.fontSize = '12px';
+
+                btnDelete.addEventListener('click', async () => {
+                    if (confirm(`Удалить пользователя ${user.login}?`)) {
+                        const res = await fetch(`/api/users/${user.id}`, { method: 'DELETE' });
+                        if (res.ok) {
+                            openUsersModal(); 
+                        } else {
+                            const data = await res.json();
+                            alert(data.message);
+                        }
+                    }
+                });
+
+                userDiv.appendChild(info);
+                userDiv.appendChild(btnDelete);
+                list.appendChild(userDiv);
+            });
+
+        } catch (error) {
+            console.error(error);
+            list.innerHTML = '<p style="color: red;">Ошибка загрузки</p>';
+        }
+    }
+
+    const closeUsersModal = document.getElementById('close-users-modal');
+    if (closeUsersModal) {
+        closeUsersModal.addEventListener('click', () => {
+            document.getElementById('users-modal').style.display = 'none';
+        });
+    }
+
 });
