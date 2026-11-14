@@ -49,6 +49,21 @@ document.addEventListener('DOMContentLoaded', function () {
             const usernameInput = document.getElementById('username').value;
             const passwordInput = document.getElementById('password').value;
 
+            if (!isLoginMode) {
+                const loginRegex = /^[a-zA-Z0-9]{3,}$/;
+                const passwordRegex = /^(?=.*\d).{6,}$/;
+
+                if (!loginRegex.test(usernameInput)) {
+                    alert('Логин должен содержать минимум 3 символа (латиница и цифры)');
+                    return;
+                }
+
+                if (!passwordRegex.test(passwordInput)) {
+                    alert('Пароль должен быть не короче 6 символов и содержать хотя бы одну цифру');
+                    return;
+                }
+            }
+
             const url = isLoginMode ? '/api/login' : '/api/register';
 
             try {

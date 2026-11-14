@@ -22,6 +22,16 @@ async function registerUser(login, password) {
         throw new Error('Логин и пароль обязательны');
     }
 
+    const loginRegex = /^[a-zA-Z0-9]{3,}$/;
+    if (!loginRegex.test(login)) {
+        throw new Error('Логин должен содержать минимум 3 символа (латиница и цифры)');
+    }
+
+    const passwordRegex = /^(?=.*\d).{6,}$/;
+    if (!passwordRegex.test(password)) {
+        throw new Error('Пароль должен быть не короче 6 символов и содержать хотя бы одну цифру');
+    }
+
     const existingUser = await prisma.user.findUnique({ where: { login } });
     if (existingUser) {
         throw new Error('Пользователь с таким логином уже существует');
