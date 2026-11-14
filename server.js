@@ -3,12 +3,18 @@ const authRoutes = require('./routes/authRoutes');
 const projectRoutes = require('./routes/projectRoutes');
 
 const express = require('express');
+const app = express();
+
 const path = require ('path');
 const bcrypt = require('bcrypt');
 const prisma= require('./config/db');
 
-const app = express();
 const PORT = 3000;
+
+app.listen(PORT, async () => {
+    console.log(`Сервер запущен на http://localhost:${PORT}`);
+    await createFirstAdmin();
+}); 
 
 app.use(express.json());
 
@@ -63,7 +69,4 @@ app.get(['/','/index.html'], (req,res)=>{
 
 app.use(express.static(path.join(__dirname, '/')));
 
-app.listen(PORT, async () => {
-    console.log(`Сервер запущен на http://localhost:${PORT}`);
-    await createFirstAdmin();
-}); 
+  

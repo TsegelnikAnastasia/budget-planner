@@ -85,7 +85,7 @@ main {
 .btn:hover{
     background-color: #1a252f;
 }
-btn:active{
+.btn:active{
     transform:scale(0.98);
 }
 footer{
