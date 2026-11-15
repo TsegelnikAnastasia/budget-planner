@@ -1,129 +1,148 @@
 <!DOCTYPE html>
 <html lang="ru">
-    <head>
-        <meta charset = "UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Планирование бюджета проекта</title>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-        <link rel="stylesheet" href="css/style.css">
-    </head>
-    <body>
-        <header class = "header-modern">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Планирование бюджета проекта</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="header-modern">
+        <div class="header-actions">
+            <span id="user-info" class="user-info"></span>
+            <button type="button" id="manage-users-btn" class="btn btn-info btn-small admin-only" hidden>Пользователи</button>
+            <button type="button" id="logout-btn" class="btn btn-danger btn-small">Выйти</button>
+        </div>
         <h1>Планирование бюджета проекта</h1>
-        <p>Это моя первая страница для курсача</p>
-        <button id="logout-btn" class="btn" style="position: absolute; top: 20px; right: 20px; background-color: #e74c3c; padding: 8px 16px; font-size: 14px;">Выйти</button>
-        <button id="manage-users-btn" class="btn" style="position: absolute; top: 20px; right: 120px; background-color: #3498db; padding: 8px 16px; font-size: 14px; display: none;">Пользователи </button>
-        </header>
-        <main>
-            <section class="card">
-                <h2>Добавить проект</h2>
-                <form id="project-form">
+        <p>Этапы работ, специалисты и стоимость проектов</p>
+    </header>
+
+    <main>
+        <!-- Форма добавления: видна только администратору -->
+        <section class="card admin-only" hidden>
+            <h2>Добавить этап работ</h2>
+            <form id="project-form">
+                <div class="form-grid">
                     <div class="form-group">
                         <label class="form-label" for="project-name">Название проекта:</label>
-                        <input class = "form-input" type="text" id="project-name" name="project-name" required>
+                        <input class="form-input" type="text" id="project-name" maxlength="100"
+                               list="project-names" required>
+                        <datalist id="project-names"></datalist>
                     </div>
-
                     <div class="form-group">
                         <label class="form-label" for="work-type">Вид работ:</label>
-                        <select class="form-input" id="work-type" name="work-type" required>
-                            <option value="">-- Выберите вид работ --</option>
-                            <option value="requirements">Работа над требованиями</option>
-                            <option value="architecture">Разработка архитектуры</option>
-                            <option value="implementation">Реализация</option>
-                            <option value="testing">Тестирование</option>
-                        </select>
+                        <select class="form-input" id="work-type" required></select>
                     </div>
-
                     <div class="form-group">
                         <label class="form-label" for="employee-name">Ф.И.О. сотрудника:</label>
-                        <input class="form-input" type="text"  id="employee-name" name="employee-name" required>
+                        <input class="form-input" type="text" id="employee-name" maxlength="100" required>
                     </div>
-
                     <div class="form-group">
                         <label class="form-label" for="hours">Количество часов:</label>
-                        <input class="form-input" type="number" id="hours" name="hours" min="1" required>
+                        <input class="form-input" type="number" id="hours" min="1" max="10000" step="1" required>
                     </div>
-
                     <div class="form-group">
-                        <label class="form-label" for="hourly-rate">Стоимость одного часа (руб.):</label>
-                        <input class="form-input" type="number" id="hourly-rate" name="hourly-rate" min="1" step="0.01" required>
-                    </div>
-
-                    <button class = "btn" type="submit">Добавить</button>
-                </form>
-            </section>
-
-            <section class="card">
-                <h2>Список проектов</h2>
-
-               <div class="filter-panel">
-                    <div style="flex: 1; min-width: 200px;">
-            <input class="form-input" type="text" id="search-input" placeholder="Поиск проекта по названию...">
-                    </div>
-                    <div>
-            <select class="form-input" id="sort-select">
-                <option value="">-- Без сортировки --</option>
-                <option value="projectName">Название проекта</option>
-                <option value="hours">Количество часов</option>
-                <option value="hourlyRate">Общая стоимость проекта</option>
-            </select>
-                    </div>
-                    <div>
-            <select class="form-input" id="order-select">
-                <option value="asc">По возрастанию (А-Я, 1-9)</option>
-                <option value="desc">По убыванию (Я-А, 9-1)</option>
-            </select>
+                        <label class="form-label" for="hourly-rate">Стоимость часа (руб.):</label>
+                        <input class="form-input" type="number" id="hourly-rate" min="0.01" max="100000" step="0.01" required>
                     </div>
                 </div>
+                <button class="btn" type="submit">Добавить</button>
+            </form>
+        </section>
 
-                <div id="projects-list">
-                    <p id="empty-message">Пока нет добавленных проектов.</p>
+        <section class="card">
+            <h2>Список проектов</h2>
+            <div class="filter-panel">
+                <input class="form-input filter-search" type="text" id="search-input"
+                       placeholder="Поиск проекта по названию...">
+                <select class="form-input filter-select" id="sort-select">
+                    <option value="">Без сортировки</option>
+                    <option value="name">По названию</option>
+                    <option value="hours">По количеству часов</option>
+                    <option value="cost">По итоговой стоимости</option>
+                </select>
+                <select class="form-input filter-select" id="order-select">
+                    <option value="asc">По возрастанию</option>
+                    <option value="desc">По убыванию</option>
+                </select>
+            </div>
+            <div id="projects-list"></div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Студент: Цегельник А.С., группа ПО-16</p>
+        <p>БрГТУ, 2026 г.</p>
+    </footer>
+
+    <!-- Окно редактирования этапа -->
+    <div id="edit-modal" class="modal-backdrop" hidden>
+        <div class="card modal-card">
+            <h2>Редактировать этап</h2>
+            <p id="edit-project-name" class="muted"></p>
+            <form id="edit-form">
+                <input type="hidden" id="edit-stage-id">
+                <div class="form-group">
+                    <label class="form-label" for="edit-worktype">Вид работ:</label>
+                    <select class="form-input" id="edit-worktype" required></select>
                 </div>
-            </section>
-        </main>
-        <footer>
-            <p>Студент: Цегельник А.С., группа ПО-16</p>
-            <p>БрГТУ, 2026 г.</p>
-        </footer>
-        <script src="js/script.js"></script>
-            
-        <div id="edit-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000;">
-            <div class="card" style="width: 400px; margin: 0;">
-                <h2>Редактировать этап</h2>
-                <form id="edit-form">
-                    <input type="hidden" id="edit-stage-id">
-                    <input type="hidden" id="edit-worktype">
-                    <div class="form-group">
-                        <div class="form-group">
-                        <label class="form-label">Выберите этап:</label>
-                        <select class="form-input" id="edit-stage-select" style="margin-bottom: 10px;"></select>
-                    </div>
-                        <label class="form-label">Сотрудник:</label>
-                        <input class="form-input" type="text" id="edit-employee" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Часы:</label>
-                        <input class="form-input" type="number" id="edit-hours" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Ставка (руб/ч):</label>
-                        <input class="form-input" type="number" id="edit-rate" required>
-                    </div>
-                    <div style="display: flex; gap: 10px; margin-top: 20px;">
-                        <button type="submit" class="btn" style="flex: 1;">Сохранить</button>
-                        <button type="button" class="btn" id="close-modal" style="flex: 1; background: #95a5a6;">Отмена</button>
-                    </div>
-                </form>
-            </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit-employee">Сотрудник:</label>
+                    <input class="form-input" type="text" id="edit-employee" maxlength="100" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit-hours">Часы:</label>
+                    <input class="form-input" type="number" id="edit-hours" min="1" max="10000" step="1" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit-rate">Ставка (руб/ч):</label>
+                    <input class="form-input" type="number" id="edit-rate" min="0.01" max="100000" step="0.01" required>
+                </div>
+                <div class="modal-buttons">
+                    <button type="submit" class="btn">Сохранить</button>
+                    <button type="button" class="btn btn-secondary" data-close-modal>Отмена</button>
+                </div>
+            </form>
         </div>
+    </div>
 
-        <!--Модальное окно управления пользователями--> 
-        <div id="users-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000;">
-            <div class="card" style="width: 400px; margin: 0;">
-                <h2>Управление пользователями</h2>
-                <div id="users-list" style="max-height: 300px; overflow-y: auto; margin-bottom: 15px;"></div>
-                <button class="btn" id="close-users-modal" style="width: 100%; background: #95a5a6;">Закрыть</button>
-            </div>
+    <!-- Окно управления пользователями -->
+    <div id="users-modal" class="modal-backdrop" hidden>
+        <div class="card modal-card modal-wide">
+            <h2>Управление пользователями</h2>
+            <div id="users-list" class="users-list"></div>
+
+            <h3 id="user-form-title">Добавить пользователя</h3>
+            <form id="user-form">
+                <input type="hidden" id="user-id">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label" for="user-login">Логин:</label>
+                        <input class="form-input" type="text" id="user-login" maxlength="20" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="user-password">Пароль:</label>
+                        <input class="form-input" type="password" id="user-password" autocomplete="new-password">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="user-role">Роль:</label>
+                        <select class="form-input" id="user-role">
+                            <option value="0">Пользователь</option>
+                            <option value="1">Администратор</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-buttons">
+                    <button type="submit" class="btn" id="user-submit-btn">Добавить</button>
+                    <button type="button" class="btn btn-secondary" id="user-cancel-btn" hidden>Отменить изменение</button>
+                    <button type="button" class="btn btn-secondary" data-close-modal>Закрыть</button>
+                </div>
+            </form>
         </div>
-    </body>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script src="js/script.js"></script>
+</body>
 </html>

@@ -1,73 +1,88 @@
 const prisma = require('../config/db');
+const Project = require('../models/Project');
+const Stage = require('../models/Stage');
+const AppError = require('../utils/AppError');
+const { validateStageData } = require('../utils/validators');
 
-async function getAllProjects(search, sortBy, order) {
-    let whereCondition = {};
-    if (search) {
-        whereCondition = { name: { contains: search, mode: 'insensitive' } };
-    }
+const SORT_COMPARATORS = {
+    name: (a, b) => a.name.localeCompare(b.name, 'ru', { sensitivity: 'base' }),
+    hours: (a, b) => a.getTotalHours() - b.getTotalHours(),
+    cost: (a, b) => a.getTotalCost() - b.getTotalCost()
+};
 
-    let projects = await prisma.project.findMany({
-        where: whereCondition,
-        include: { stages: { orderBy: { id: 'asc' } } }
+async function getAllProjects({ search, sortBy, order } = {}) {
+    const text = typeof search === 'string' ? search.trim() : '';
+    const where = text ? { name: { contains: text, mode: 'insensitive' } } : {};
+
+    const rows = await prisma.project.findMany({
+        where,
+        include: { stages: { orderBy: { id: 'asc' } } },
+        orderBy: { id: 'asc' }
     });
 
-    if (sortBy) {
-        const sortOrder = order === 'desc' ? -1 : 1;
-        projects.sort((a, b) => {
-            const aHours = a.stages.reduce((sum, stage) => sum + stage.hours, 0);
-            const bHours = b.stages.reduce((sum, stage) => sum + stage.hours, 0);
-            const aCost = a.stages.reduce((sum, stage) => sum + (stage.hours * stage.hourlyRate), 0);
-            const bCost = b.stages.reduce((sum, stage) => sum + (stage.hours * stage.hourlyRate), 0);
+    const projects = rows.map((row) => new Project(row));
 
-            if (sortBy === 'projectName') {
-                return a.name.localeCompare(b.name, 'ru', { sensitivity: 'base' }) * sortOrder;
-            } else if (sortBy === 'hours') {
-                return (aHours - bHours) * sortOrder;
-            } else if (sortBy === 'hourlyRate') {
-                return (aCost - bCost) * sortOrder;
-            }
-            return 0;
-        });
+    const comparator = SORT_COMPARATORS[sortBy];
+    if (comparator) {
+        const direction = order === 'desc' ? -1 : 1;
+        projects.sort((a, b) => comparator(a, b) * direction);
     }
-    return projects;
+    return projects.map((project) => project.toJSON());
 }
 
-async function createProject(projectName, workType, employeeName, hours, hourlyRate) {
-    let project = await prisma.project.findFirst({ where: { name: projectName } });
+async function addStage(body) {
+    const data = validateStageData(body, { withProjectName: true });
+
+    let project = await prisma.project.findFirst({
+        where: { name: { equals: data.projectName, mode: 'insensitive' } }
+    });
     if (!project) {
-        project = await prisma.project.create({ data: { name: projectName } });
+        project = await prisma.project.create({ data: { name: data.projectName } });
     }
-    return await prisma.stage.create({
+
+    const row = await prisma.stage.create({
         data: {
             projectId: project.id,
-            workType: workType,
-            employeeName: employeeName,
-            hours: Number(hours),
-            hourlyRate: Number(hourlyRate)
+            workType: data.workType,
+            employeeName: data.employeeName,
+            hours: data.hours,
+            hourlyRate: data.hourlyRate
         }
+    });
+    return new Stage(row);
+}
+
+async function updateStage(stageId, body) {
+    const existing = await prisma.stage.findUnique({ where: { id: stageId } });
+    if (!existing) throw new AppError('Этап не найден', 404);
+
+    const data = validateStageData(body, { withProjectName: false });
+    const row = await prisma.stage.update({ where: { id: stageId }, data });
+    return new Stage(row);
+}
+
+async function deleteStage(stageId) {
+    const stage = await prisma.stage.findUnique({ where: { id: stageId } });
+    if (!stage) throw new AppError('Этап не найден', 404);
+
+    return prisma.$transaction(async (tx) => {
+        await tx.stage.delete({ where: { id: stageId } });
+        const left = await tx.stage.count({ where: { projectId: stage.projectId } });
+        if (left === 0) {
+            await tx.project.delete({ where: { id: stage.projectId } });
+        }
+        return { projectDeleted: left === 0 };
     });
 }
 
 async function deleteProject(projectId) {
-    await prisma.stage.deleteMany({ where: { projectId: projectId } });
-    return await prisma.project.delete({ where: { id: projectId } });
+    const project = await prisma.project.findUnique({ where: { id: projectId } });
+    if (!project) throw new AppError('Проект не найден', 404);
+
+    await prisma.$transaction([
+        prisma.stage.deleteMany({ where: { projectId } }),
+        prisma.project.delete({ where: { id: projectId } })
+    ]);
 }
 
-async function updateStage(stageId, employeeName, hours, hourlyRate, workType) {
-    return await prisma.stage.update({
-        where: { id: stageId },
-        data: {
-            employeeName: employeeName,
-            hours: Number(hours),
-            hourlyRate: Number(hourlyRate),
-            workType: workType
-        }
-    });
-}
-
-module.exports = {
-    getAllProjects,
-    createProject,
-    deleteProject,
-    updateStage
-};
+module.exports = { getAllProjects, addStage, updateStage, deleteStage, deleteProject };

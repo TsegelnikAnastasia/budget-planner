@@ -1,71 +1,58 @@
 require('dotenv').config();
+
+const path = require('path');
 const express = require('express');
 const session = require('express-session');
-const path = require ('path');
-const bcrypt = require('bcrypt');
 
-const prisma= require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const projectRoutes = require('./routes/projectRoutes');
+const stageRoutes = require('./routes/stageRoutes');
+const errorHandler = require('./middleware/errorHandler');
+const { ensureDefaultAdmin } = require('./services/authService');
+const { SESSION_MAX_AGE_MS } = require('./config/constants');
+
+if (!process.env.SESSION_SECRET) {
+    console.error('Ошибка: в файле .env не задана переменная SESSION_SECRET');
+    process.exit(1);
+}
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const PUBLIC_DIR = path.join(__dirname, 'public');
 
 app.use(express.json());
-
 app.use(session({
-    secret: 'my_super_secret_key',
+    secret: process.env.SESSION_SECRET,
     resave: false,
-    saveUninitialized:false,
-    cookie: {maxAge: 60 * 60 * 1000 }
+    saveUninitialized: false,
+    cookie: { maxAge: SESSION_MAX_AGE_MS, httpOnly: true, sameSite: 'lax' }
 }));
+
 
 app.use('/api', authRoutes);
 app.use('/api/projects', projectRoutes);
+app.use('/api/stages', stageRoutes);
+app.use('/api', (req, res) => res.status(404).json({ message: 'Маршрут не найден' }));
 
-app.get('/api/test', (req, res) => {
-    res.json({message: 'Cервер работает! '});
+app.get('/dashboard.html', (req, res) => {
+    if (!req.session.user) return res.redirect('/index.html');
+    res.sendFile(path.join(PUBLIC_DIR, 'dashboard.html'));
 });
 
-app.get('/dashboard.html',(req,res)=>{
-    if (!req.session.user)return res.redirect('/index.html');
-    res.sendFile(path.join(__dirname,'public', 'dashboard.html'));
-});
-
-app.get(['/','/index.html'], (req,res)=>{
+app.get(['/', '/index.html'], (req, res) => {
     if (req.session.user) return res.redirect('/dashboard.html');
-    res.sendFile(path.join(__dirname,'public', 'index.html'));
+    res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
 });
 
-app.use(express.static(path.join(__dirname, '/public')));
+app.use(express.static(PUBLIC_DIR));
 
-
-async function createFirstAdmin(){
-    try{
-        const existingAdmin = await prisma.user.findUnique({
-            where: {login: 'admin'}
-        });
-        if (!existingAdmin){
-            const hashedPassword = await bcrypt.hash('admin123', 10);
-            await prisma.user.create({
-                data: {
-                    login: 'admin',
-                    password: hashedPassword,
-                    role: 1
-                }
-            });
-            console.log('Администратор создан! (логин: admin, пароль: admin123)');
-        } else {
-            console.log('Администратор уже существует в базе.');
-        }
-    } catch (error) {
-        console.error('Ошибка при создании админа:', error);
-    }
-}
+app.use(errorHandler);
 
 app.listen(PORT, async () => {
     console.log(`Сервер запущен на http://localhost:${PORT}`);
-    await createFirstAdmin();
-}); 
-
-  
+    try {
+        await ensureDefaultAdmin();
+    } catch (error) {
+        console.error('Не удалось создать администратора (запущена ли база данных?):', error.message);
+    }
+});

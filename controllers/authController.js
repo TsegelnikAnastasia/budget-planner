@@ -1,75 +1,72 @@
 const authService = require('../services/authService');
+const { parseId } = require('../utils/validators');
+
+function regenerateSession(req) {
+    return new Promise((resolve, reject) => {
+        req.session.regenerate((err) => (err ? reject(err) : resolve()));
+    });
+}
+
+function destroySession(req) {
+    return new Promise((resolve, reject) => {
+        req.session.destroy((err) => (err ? reject(err) : resolve()));
+    });
+}
 
 async function login(req, res) {
-    const { login, password } = req.body;
-    try {
-        const user = await authService.authenticateUser(login, password);
+    const { login, password } = req.body ?? {};
+    const user = await authService.authenticateUser(login, password);
 
-        req.session.user = { id: user.id, login: user.login, role: user.role };
-        
-        res.json({ message: 'Вход выполнен успешно!', role: user.role, login: user.login });
-    } catch (error) {
-        res.status(401).json({ message: error.message });
-    }
+    await regenerateSession(req);
+    req.session.user = user.toPublic();
+
+    res.json({ message: 'Вход выполнен успешно!', ...user.toPublic() });
 }
 
 async function register(req, res) {
-    const { login, password } = req.body;
-    try {
-        await authService.registerUser(login, password);
-        res.status(201).json({ message: 'Регистрация успешна!' });
-    } catch (error) {
-        res.status(400).json({ message: error.message });
-    }
+    const { login, password } = req.body ?? {};
+    await authService.registerUser(login, password);
+    res.status(201).json({ message: 'Регистрация успешна!' });
 }
 
-function logout(req, res) {
-    if (req.session) {
-        req.session.destroy((err) => {
-            if (err) return res.status(500).json({ message: 'Не удалось выйти' });
-            res.clearCookie('connect.sid');
-            res.json({ success: true, message: 'Сессия завершена' });
-        });
-    } else res.json({ success: true });
+async function logout(req, res) {
+    await destroySession(req);
+    res.clearCookie('connect.sid');
+    res.json({ message: 'Сессия завершена' });
 }
 
 function me(req, res) {
     if (!req.session.user) {
         return res.status(401).json({ message: 'Вы не авторизованы' });
     }
-    res.json({ role: req.session.user.role });
+    res.json(req.session.user);
 }
 
 async function getUsers(req, res) {
-    if (!req.session.user || req.session.user.role !== 1) {
-        return res.status(403).json({ message: 'Доступ запрещен' });
+    const users = await authService.getAllUsers();
+    res.json(users.map((user) => user.toPublic()));
+}
+
+async function createUser(req, res) {
+    const { login, password, role } = req.body ?? {};
+    const user = await authService.createUser(login, password, role);
+    res.status(201).json({ message: 'Пользователь добавлен', user: user.toPublic() });
+}
+
+async function updateUser(req, res) {
+    const targetId = parseId(req.params.id);
+    const user = await authService.updateUser(targetId, req.body ?? {}, req.session.user.id);
+
+    if (targetId === req.session.user.id) {
+        req.session.user = user.toPublic();
     }
-    try {
-        const users = await authService.getAllUsers();
-        res.json(users);
-    } catch (error) {
-        res.status(500).json({ message: 'Ошибка сервера' });
-    }
+    res.json({ message: 'Данные пользователя обновлены', user: user.toPublic() });
 }
 
 async function deleteUser(req, res) {
-    if (!req.session.user || req.session.user.role !== 1) {
-        return res.status(403).json({ message: 'Доступ запрещен' });
-    }
-    const targetUserId = parseInt(req.params.id, 10);
-    try {
-        await authService.deleteUserById(targetUserId, req.session.user.id);
-        res.json({ message: 'Пользователь удален' });
-    } catch (error) {
-        res.status(400).json({ message: error.message || 'Ошибка при удалении' });
-    }
+    const targetId = parseId(req.params.id);
+    await authService.deleteUserById(targetId, req.session.user.id);
+    res.json({ message: 'Пользователь удалён' });
 }
 
-module.exports = {
-    login,
-    register,
-    logout,
-    me,
-    getUsers,
-    deleteUser
-};
+module.exports = { login, register, logout, me, getUsers, createUser, updateUser, deleteUser };

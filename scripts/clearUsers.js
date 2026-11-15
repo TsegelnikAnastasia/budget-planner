@@ -1,11 +1,11 @@
-const prisma = require('./config/db');
+const prisma = require('../config/db');
 
 async function clearUsers() {
     try {
         await prisma.user.deleteMany();
         console.log('✅ Все пользователи успешно удалены!');
-    } catch (e) {
-        console.error('Ошибка:', e);
+    } catch (error) {
+        console.error('Ошибка:', error);
     } finally {
         await prisma.$disconnect();
     }

@@ -1,70 +1,37 @@
 const projectService = require('../services/projectService');
+const { WORK_TYPES } = require('../config/constants');
+const { parseId } = require('../utils/validators');
 
-async function getProjects(req, res) {
-    if (!req.session.user) return res.status(401).json({ message: 'Вы не авторизованы' });
-    
-    const { search, sortBy, order } = req.query;
-    
-    try {
-        const projects = await projectService.getAllProjects(search, sortBy, order);
-        res.json(projects);
-    } catch (error) {
-        console.error('Ошибка при получении данных:', error);
-        res.status(500).json({ message: 'Ошибка сервера' });
-    }
+function getWorkTypes(req, res) {
+    res.json(WORK_TYPES);
 }
 
-async function createProject(req, res) {
-    if (!req.session.user) return res.status(401).json({ message: 'Вы не авторизованы' });
-    if (req.session.user.role !== 1) return res.status(403).json({ message: 'Только администратор может добавлять проекты' });
+async function getProjects(req, res) {
+    const projects = await projectService.getAllProjects(req.query);
+    res.json(projects);
+}
 
-    const { projectName, workType, employeeName, hours, hourlyRate } = req.body;
-    
-    try {
-        const stage = await projectService.createProject(projectName, workType, employeeName, hours, hourlyRate);
-        res.json({ message: 'Данные сохранены!', stage: stage });
-    } catch (error) {
-        console.error('Ошибка при сохранении:', error);
-        res.status(500).json({ message: 'Ошибка сервера' });
-    }
+async function addStage(req, res) {
+    const stage = await projectService.addStage(req.body ?? {});
+    res.status(201).json({ message: 'Этап работ добавлен', stage: stage.toJSON() });
 }
 
 async function deleteProject(req, res) {
-    if (!req.session.user || req.session.user.role !== 1) {
-        return res.status(403).json({ message: 'Доступ запрещен' });
-    }
-    
-    const projectId = parseInt(req.params.id);
-    
-    try {
-        await projectService.deleteProject(projectId);
-        res.json({ message: 'Проект удален' });
-    } catch (error) {
-        console.error('Ошибка при удалении:', error);
-        res.status(500).json({ message: 'Ошибка при удалении' });
-    }
+    await projectService.deleteProject(parseId(req.params.id));
+    res.json({ message: 'Проект удалён' });
 }
 
 async function updateStage(req, res) {
-    if (!req.session.user || req.session.user.role !== 1) {
-        return res.status(403).json({ message: 'Доступ запрещен' });
-    }
-
-    const stageId = parseInt(req.params.stageId);
-    const { employeeName, hours, hourlyRate, workType } = req.body;
-
-    try {
-        const updatedStage = await projectService.updateStage(stageId, employeeName, hours, hourlyRate, workType);
-        res.json({ message: 'Данные обновлены', stage: updatedStage });
-    } catch (error) {
-        console.error('Ошибка при обновлении:', error);
-        res.status(500).json({ message: 'Ошибка сервера' });
-    }
+    const stage = await projectService.updateStage(parseId(req.params.id), req.body ?? {});
+    res.json({ message: 'Этап обновлён', stage: stage.toJSON() });
 }
 
-module.exports = {
-    getProjects,
-    createProject,
-    deleteProject,
-    updateStage
-};
+async function deleteStage(req, res) {
+    const { projectDeleted } = await projectService.deleteStage(parseId(req.params.id));
+    const message = projectDeleted
+        ? 'Этап удалён. Это был последний этап, поэтому проект тоже удалён'
+        : 'Этап удалён';
+    res.json({ message });
+}
+
+module.exports = { getWorkTypes, getProjects, addStage, deleteProject, updateStage, deleteStage };

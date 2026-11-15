@@ -2,7 +2,7 @@
 node_modules/
 npm-debug.log*
 
-# Переменные окружения
+# Переменные окружения (пароли и секреты НЕ должны попадать в git)
 .env
 
 # Редакторы
@@ -15,6 +15,6 @@ Thumbs.db
 
 # Логи
 *.log
-/generated/prisma
 
-.env
+# Сгенерированное Prisma
+/generated/prisma

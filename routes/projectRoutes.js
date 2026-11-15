@@ -1,10 +1,15 @@
 const express = require('express');
-const router = express.Router();
 const projectController = require('../controllers/projectController');
+const { requireAuth, requireAdmin } = require('../middleware/auth');
 
+const router = express.Router();
+
+router.use(requireAuth); 
+
+router.get('/work-types', projectController.getWorkTypes);
 router.get('/', projectController.getProjects);
-router.post('/', projectController.createProject);
-router.delete('/:id', projectController.deleteProject);
-router.put('/:stageId', projectController.updateStage);
+
+router.post('/', requireAdmin, projectController.addStage);
+router.delete('/:id', requireAdmin, projectController.deleteProject);
 
 module.exports = router;
