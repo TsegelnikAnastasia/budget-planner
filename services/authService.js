@@ -45,7 +45,30 @@ async function registerUser(login, password) {
     return newUser;
 }
 
+async function getAllUsers() {
+    return await prisma.user.findMany({
+        select: { id: true, login: true, role: true },
+        orderBy: { id: 'asc' }
+    });
+}
+
+async function deleteUserById(targetUserId, currentUserId) {
+    if (Number.isNaN(targetUserId)) {
+        throw new Error('Некорректный ID пользователя');
+    }
+    if (targetUserId === currentUserId) {
+        throw new Error('Вы не можете удалить самого себя');
+    }
+    const user = await prisma.user.findUnique({ where: { id: targetUserId } });
+    if (!user) {
+        throw new Error('Пользователь не найден');
+    }
+    await prisma.user.delete({ where: { id: targetUserId } });
+}
+
 module.exports = {
     authenticateUser,
-    registerUser
+    registerUser,
+    getAllUsers,
+    deleteUserById
 };

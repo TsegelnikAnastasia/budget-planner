@@ -40,9 +40,36 @@ function me(req, res) {
     res.json({ role: req.session.user.role });
 }
 
+async function getUsers(req, res) {
+    if (!req.session.user || req.session.user.role !== 1) {
+        return res.status(403).json({ message: 'Доступ запрещен' });
+    }
+    try {
+        const users = await authService.getAllUsers();
+        res.json(users);
+    } catch (error) {
+        res.status(500).json({ message: 'Ошибка сервера' });
+    }
+}
+
+async function deleteUser(req, res) {
+    if (!req.session.user || req.session.user.role !== 1) {
+        return res.status(403).json({ message: 'Доступ запрещен' });
+    }
+    const targetUserId = parseInt(req.params.id, 10);
+    try {
+        await authService.deleteUserById(targetUserId, req.session.user.id);
+        res.json({ message: 'Пользователь удален' });
+    } catch (error) {
+        res.status(400).json({ message: error.message || 'Ошибка при удалении' });
+    }
+}
+
 module.exports = {
     login,
     register,
     logout,
-    me
+    me,
+    getUsers,
+    deleteUser
 };

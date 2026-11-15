@@ -153,15 +153,36 @@ document.addEventListener('DOMContentLoaded', function () {
                     btnEdit.style.marginRight = '10px';
                     btnEdit.style.fontSize = '12px';
                     btnEdit.addEventListener('click', () => {
-                        const stage = project.stages[0];
-                        if (stage) {
-                            document.getElementById('edit-stage-id').value = stage.id;
-                            document.getElementById('edit-employee').value = stage.employeeName;
-                            document.getElementById('edit-hours').value = stage.hours;
-                            document.getElementById('edit-rate').value = stage.hourlyRate;
-                            document.getElementById('edit-worktype').value = stage.workType;
-                            modal.style.display = 'flex';
-                        }
+                        const select = document.getElementById('edit-stage-select');
+                        select.innerHTML = ''; 
+
+                        project.stages.forEach((stage) => {
+                            const option = document.createElement('option');
+                            option.value = stage.id;
+                            
+                            const typeName = typeNames[stage.workType] || stage.workType;
+                            option.textContent = `${typeName} - ${stage.employeeName}`;
+                            
+                            option.dataset.employee = stage.employeeName;
+                            option.dataset.hours = stage.hours;
+                            option.dataset.rate = stage.hourlyRate;
+                            option.dataset.worktype = stage.workType;
+
+                            select.appendChild(option);
+                        });
+
+                        select.onchange = function() {
+                            const selectedOption = select.options[select.selectedIndex];
+                            document.getElementById('edit-stage-id').value = selectedOption.value;
+                            document.getElementById('edit-employee').value = selectedOption.dataset.employee;
+                            document.getElementById('edit-hours').value = selectedOption.dataset.hours;
+                            document.getElementById('edit-rate').value = selectedOption.dataset.rate;
+                            document.getElementById('edit-worktype').value = selectedOption.dataset.worktype;
+                        };
+
+                        select.onchange();
+
+                        modal.style.display = 'flex';
                     });
 
                     projectCard.appendChild(btnEdit);
@@ -250,7 +271,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    //УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЯМИ
     async function openUsersModal() {
         const modal = document.getElementById('users-modal');
         const list = document.getElementById('users-list');
